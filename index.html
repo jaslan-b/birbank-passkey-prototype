@@ -150,7 +150,7 @@ const scenarios = Object.fromEntries(['A','B'].flatMap(flow=>['has','none','inva
 for(const flow of ['A','B'])scenarios[`${flow}-has-other`]=make(flow,'has',true);
 scenarios.free={...make('A','none'),name:'Свободный режим',description:'Выберите A/B и состояние ключа; войдите → DVS → код İmza дважды → Later → Continue → код Birbank дважды → Later; SMS: 123456.'};
 const eligibleOffer = s => passkeyOffer(s) || s.method==='fin'&&!s.saved;
-const snapshot = ({state:s,flags:f}) => ({...s,precondition:f.precondition,flow:f.flow,flags:f,next_login:f.precondition==='has'?'passkey':'sms',offer_passkey:s.completed && eligibleOffer(s) && f.flow==='A',offer_banner:s.completed && eligibleOffer(s) && f.flow==='B' && !s.bannerDismissed});
+const snapshot = ({state:s,flags:f}) => ({...s,precondition:f.precondition,flow:f.flow,flags:f,next_login:(s.method==='fin'?s.saved:f.precondition==='has')?'passkey':'sms',offer_passkey:s.completed && eligibleOffer(s) && f.flow==='A',offer_banner:s.completed && eligibleOffer(s) && f.flow==='B' && !s.bannerDismissed});
 const result=(ctx,value)=>({result:value,...snapshot(ctx)});
 const routes = {
   'GET /state':(_req,ctx)=>snapshot(ctx),
@@ -285,7 +285,7 @@ async function api(path, method='GET', body){
 }
 function updatePanel(){
   for(const key of flagNames)$('#'+key).value=String(flags[key]);
-  $('#next-login').textContent=data.next_login==='passkey'?'Следующий вход: passkey без SMS':'Следующий вход: по номеру и SMS';
+  $('#next-login').textContent=(data.next_login==='passkey'?'Следующий вход: passkey без SMS':'Следующий вход: по номеру и SMS')+(data.method==='fin'?'. «Это не я» + FIN: после верификации — новый Bir ID по этому FIN, номер переходит к нему. Passkey Khalida M. не переносится и не объединяется; новому Bir ID предлагаем свой passkey (A — экран, B — баннер).':'');
   $('#logout').disabled=busy || screen!=='H';
 }
 const icon = (type='face')=>`<div class="icon-tile offer-icon"><img src="assets/${type==='key'?'key-outline':type}.svg" alt=""></div>`;
@@ -600,9 +600,7 @@ void perform(()=>start());
 <label class="wide">Passkey на телефоне<select id="precondition"><option value="has">Есть рабочий</option><option value="none">Нет</option><option value="invalid">Недействительный</option></select></label>
 <div class="panel-actions"><button id="reset">Сбросить</button><button id="logout" disabled>Выйти</button></div>
 <div class="wide next-login"><b>Что будет дальше</b><p id="next-login">Следующий вход: по номеру и SMS</p></div>
-<details class="wide questions"><summary>Вопросы к встрече · 1</summary><ol>
-<li>Что после «No, I'm a different user» + FIN: DVS на нового человека и предложение его passkey — подтвердить.</li>
-</ol></details><p id="network-error" class="wide" role="alert" hidden></p>
+<p id="network-error" class="wide" role="alert" hidden></p>
 </div></details>
 </aside>
 <button id="menu-toggle" class="menu-toggle" type="button" lang="ru" aria-pressed="false">Скрыть меню</button>
