@@ -4,4 +4,4 @@ Prototype for review only. Everything is simulated in the browser: no real login
 
 Open: https://jaslan-b.github.io/birbank-passkey-prototype/
 
-Scenarios: add `?scenario=<id>` — `A-has`, `A-has-other`, `A-none`, `A-invalid`, `B-has`, `B-has-other`, `B-none`, `B-invalid`, `free`. SMS code: 123456.
+Scenarios: add `?scenario=<id>` — flow `A`, `B`, `AB`, `C` × `has`, `has-other`, `none`, `invalid` (e.g. `C-none`), or `free`. SMS code: 123456.
