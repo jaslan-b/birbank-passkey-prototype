@@ -109,7 +109,7 @@ body{height:100dvh;overflow:hidden;padding:20px;display:flex;gap:72px;align-item
 #modal .ios-passkey-sheet .sheet-icon{margin:0 auto 14px}
 #modal .ios-passkey-sheet .primary{min-height:50px;border-radius:1000px;background:#0088ff;font-size:17px;line-height:22px;font-weight:590}
 #modal .ios-passkey-sheet .secondary{color:#0088ff}
-#modal.ios-face-overlay{background:transparent;align-items:center;justify-content:center}
+#modal.ios-face-overlay{background:transparent;align-items:flex-start;justify-content:center;padding-top:10px}
 #modal .ios-face-panel{width:151px;height:151px;background:none;box-shadow:none;border-radius:40px;padding:0;animation:none}
 .ios-face-bezel{width:151px;height:151px;background:#000;border-radius:40px;box-shadow:0 12px 37px #00000038;position:relative;display:grid;place-items:center}
 .ios-face-bezel img{display:block}
@@ -370,7 +370,7 @@ function openSheet(id){
   else if(id==='support')content='<h2>Contact us</h2><p>Call our 196 Contact Centre for help.</p>'+button('Done','close-sheet');
   else if(id==='terms')content='<h2>Terms of Use</h2><p>This is a prototype. Legal links are shown for layout review.</p>'+button('Done','close-sheet');
   const nativePasskey=id==='B1-S'||id==='B3-S', face=id.endsWith('-F');
-  modal.innerHTML=`<section class="sheet ${id==='D3'?'tips-sheet':''} ${face?'ios-face-panel':nativePasskey?'ios-passkey-sheet':''}" role="dialog" aria-modal="true" aria-label="${id==='B3-S'?'Save a passkey':id==='D3'?'Identity verification tips':id==='D6-F'?'Face ID':'Sign in'}">${face?'':nativePasskey?'<div class="ios-grabber"></div><button class="sheet-close" data-action="close-sheet" aria-label="Close"><span class="ios-close-symbol" aria-hidden="true"></span></button>':'<button class="sheet-close" data-action="close-sheet" aria-label="Close">×</button>'}${content}</section>`;
+  modal.innerHTML=`<section class="sheet ${id==='D3'?'tips-sheet':''} ${face?'ios-face-panel':nativePasskey?'ios-passkey-sheet':''}" role="dialog" aria-modal="true" aria-label="${id==='B3-S'?'Save a passkey':id==='D3'?'Identity verification tips':face?'Face ID':'Sign in'}">${face?'':nativePasskey?'<div class="ios-grabber"></div><button class="sheet-close" data-action="close-sheet" aria-label="Close"><span class="ios-close-symbol" aria-hidden="true"></span></button>':'<button class="sheet-close" data-action="close-sheet" aria-label="Close">×</button>'}${content}</section>`;
   modal.classList.toggle('ios-face-overlay',face);
   modal.classList.toggle('ios-passkey-overlay',nativePasskey);
   if(id==='D6-F')render();
@@ -500,9 +500,13 @@ async function action(name){
     else if(name==='send'||name==='resend')await sendOTP();
     else if(name==='skip-save')await complete();
     else if(name==='register'){
-      const value=await api('/passkey/register','POST',{result:'continue'});
-      if(value.result!=='ok')throw new Error(value.result);
-      await complete();showToast();
+      // iOS подтверждает сохранение passkey через Face ID, как и вход.
+      openSheet('B3-F');
+      await authenticateFace(async()=>{
+        const value=await api('/passkey/register','POST',{result:'continue'});
+        if(value.result!=='ok')throw new Error(value.result);
+        await complete();showToast();
+      });
     }
     else if(name==='dismiss-banner'){await api('/banner/dismiss','POST',{});render();}
     else if(name==='dvs-continue'&&consent){go('D2');await timedTransition(1000,()=>openSheet('D3'));}
