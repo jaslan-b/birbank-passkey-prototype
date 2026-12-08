@@ -131,7 +131,7 @@ function passkeyOffer(state) {
 const title = 'Birbank · Passkey → DVS + SİMA İmza → Home';
 const make = (flow, precondition, other=false) => ({
   name:`${flow} · ${precondition}`,
-  description: `${precondition==='has'?`Continue → Face ID → ${other?"No, I'm a different user → FIN (ABC1234) → Continue":"Yes, log in as Khalida"}`:precondition==='invalid'?'Continue → Face ID → Sign in another way → номер → SMS 123456':'Sign in with passkey → номер → SMS 123456'} → согласие → Continue → Start → код İmza дважды → Activate/Later → Continue → код Birbank дважды → Activate/Later${precondition==='has'&&!other?' → H без предложения':flow==='A'?' → B3: Activate / Not now':' → H: Create passkey в баннере'}.`,
+  description: `${precondition==='has'?`Continue → Face ID → ${other?"No, I'm a different user → FIN (ABC1234) → Continue":"Yes, log in as Khalida"}`:precondition==='invalid'?'Continue → Face ID → Sign in another way → номер → SMS 123456 → Yes, log in as Khalida':'Sign in with passkey → номер → SMS 123456 → Yes, log in as Khalida'} → согласие → Continue → Start → код İmza дважды → Activate/Later → Continue → код Birbank дважды → Activate/Later${precondition==='has'&&!other?' → H без предложения':flow==='A'?' → B3: Activate / Not now':' → H: Create passkey в баннере'}.`,
   flags:{delay:180, flow, precondition},
   initialState:{precondition,flow,phone:'',otpSent:false,otpAttempts:0,otpBlockedUntil:0,sentAt:0,authenticated:false,method:null,dvs:false,imza:false,completed:false,bannerDismissed:false,saved:false,account:'Khalida M.',passkeyAccount:'Khalida M.'}
 });
@@ -168,7 +168,7 @@ const routes = {
     Object.assign(s,{authenticated:true,method:'phone',otpSent:false});return result(ctx,'ok');
   },
   'POST /identity/fin':(_req,ctx)=>{
-    if(!ctx.state.authenticated || ctx.state.method!=='passkey')return result(ctx,'not_authenticated');
+    if(!ctx.state.authenticated || !['passkey','phone'].includes(ctx.state.method))return result(ctx,'not_authenticated');
     const fin=String(ctx.body.fin||'');
     if(!/^[A-Z0-9]{7}$/.test(fin))return result(ctx,'invalid_fin');
     if(fin==='0000000')return result(ctx,'wrong_fin');
@@ -412,7 +412,7 @@ async function sendOTP(){
 async function verifyOTP(){
   const result=await api('/otp/verify','POST',{code:digits});digits='';
   if(result.result==='too_many_attempts')go('B2-B');
-  else if(result.result==='ok')beginDVS();
+  else if(result.result==='ok')go('W1'); // «Это вы?» и после SMS, перед DVS
   else go('B2-E');
 }
 async function finishSetup(){const result=await api('/login/complete','POST',{});if(result.result!=='ok')throw new Error(result.result);go(result.offer_passkey?'B3':'H');}
@@ -589,9 +589,8 @@ void perform(()=>start());
 <label class="wide">Passkey на телефоне<select id="precondition"><option value="has">Есть рабочий</option><option value="none">Нет</option><option value="invalid">Недействительный</option></select></label>
 <div class="panel-actions"><button id="reset">Сбросить</button><button id="logout" disabled>Выйти</button></div>
 <div class="wide next-login"><b>Что будет дальше</b><p id="next-login">Следующий вход: по номеру и SMS</p></div>
-<details class="wide questions"><summary>Вопросы к встрече · 2</summary><ol>
+<details class="wide questions"><summary>Вопросы к встрече · 1</summary><ol>
 <li>Что после «No, I'm a different user» + FIN: DVS на нового человека и предложение его passkey — подтвердить.</li>
-<li>Показывать ли «Это вы?» и после входа по SMS.</li>
 </ol></details><p id="network-error" class="wide" role="alert" hidden></p>
 </div></details>
 </aside>
